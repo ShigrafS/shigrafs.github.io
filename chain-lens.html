@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chain-Lens Technical Breakdown | Shigraf Salik</title>
+    <!-- Security Headers via Meta Tags -->
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self';">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <a href="index.html">Home</a>
+        <a href="projects.html">Projects</a>
+        <a href="writings.html">Writings</a>
+    </nav>
+
+    <main class="container">
+        <h1>Chain-Lens: Technical Breakdown</h1>
+        <div class="meta" style="margin-bottom: 2rem;">
+            Protocol Project &middot; Summer of Bitcoin 2025
+        </div>
+
+        <div class="content">
+            <p>
+                <strong>Chain-Lens</strong> is a high-performance Bitcoin transaction and block analyzer built from scratch during the Summer of Bitcoin 2025 bootcamp. It consists of a protocol-accurate CLI engine and an interactive web visualizer designed to simplify low-level cryptographic data for non-technical users.
+            </p>
+
+            <h2>1. Execution Engine & CLI</h2>
+            <p>
+                The CLI tool (executed via <code>cli.sh</code>) operates in two primary modes to parse raw serialized Bitcoin data structures without relying on third-party node APIs:
+            </p>
+            <ul>
+                <li>
+                    <strong>Transaction Mode (Default):</strong> Parses raw transaction hex payloads, reads input/output vectors, resolves matching prevouts, and outputs complete correctness-verified JSON summaries.
+                </li>
+                <li>
+                    <strong>Block Mode:</strong> Parses raw block data direct from Bitcoin Core <code>blk*.dat</code> files and matches spent inputs utilizing Core's undo record database files (<code>rev*.dat</code>). It decodes obfuscated block files by applying an XOR-decode mask derived from the user's database settings.
+                </li>
+            </ul>
+
+            <h2>2. Protocol Accounting & BIP Implementations</h2>
+            <p>
+                The parser implements strict consensus rules and transaction serialization specifications:
+            </p>
+            <ul>
+                <li>
+                    <strong>BIP141 Segregated Witness (SegWit):</strong> Computes transaction sizes, weight units, and virtual sizes (vbytes). It measures witness discount efficiency by comparing the actual SegWit weight against hypothetical legacy serialized weights.
+                </li>
+                <li>
+                    <strong>Relative & Absolute Timelocks:</strong> Detects absolute timelock type constraints (by block height or Unix epoch timestamp). Evaluates relative locktime constraints (via BIP68 Sequence locks) on input streams, classifying locks in block counts or seconds.
+                </li>
+                <li>
+                    <strong>BIP125 RBF (Replace-by-Fee):</strong> Evaluates sequence values across inputs to determine replaceability status.
+                </li>
+                <li>
+                    <strong>BIP34 Height Verification:</strong> In block mode, extracts the coinbase scriptSig payload to verify the encoded block height matches the block header index.
+                </li>
+            </ul>
+
+            <h2>3. Script Decoding & Classification</h2>
+            <p>
+                Inputs and outputs are analyzed down to raw stack operations for precise classification:
+                <ul>
+                    <li>
+                        <strong>Script Disassembly:</strong> Translates scriptPubKey hex payloads into clean, space-separated assembly instructions using standard OP code naming conventions (supporting direct data pushes and extended opcodes like <code>OP_PUSHDATA1/2/4</code>).
+                    </li>
+                    <li>
+                        <strong>Script Types & Address Derivation:</strong> Identifies and formats output scripts including <code>p2pkh</code>, <code>p2sh</code>, <code>p2wpkh</code>, <code>p2wsh</code>, and Taproot (<code>p2tr</code>), generating valid mainnet Bech32/Bech32m or Base58Check addresses.
+                    </li>
+                    <li>
+                        <strong>OP_RETURN Metadata:</strong> Isolates embedded metadata payloads and decodes protocols using prefix heuristics (e.g., identifying Omni Layer or OpenTimestamps records).
+                    </li>
+                </ul>
+            </p>
+
+            <h2>4. Web-Based Visualizer</h2>
+            <p>
+                The web visualization frontend (served via <code>web.sh</code>) translates serialized data into a structured layout:
+            </p>
+            <ul>
+                <li>
+                    <strong>Value Flow Graph:</strong> Displays inputs on the left and outputs on the right, highlighting transaction fee margins as the unallocated difference.
+                </li>
+                <li>
+                    <strong>Explainers & Warnings:</strong> Offers step-by-step plain English explanations of cryptographic scripts, and flags critical warnings like dust outputs (non-OP_RETURN outputs under 546 satoshis), abnormal fees, and unknown script patterns.
+                </li>
+            </ul>
+
+            <div style="margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border-color);">
+                <div class="project-links">
+                    <a href="https://github.com/ShigrafS/Chain-Lens" target="_blank" rel="noopener noreferrer">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-github" aria-hidden="true" style="vertical-align: middle;">
+                            <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path>
+                            <path d="M9 18c-4.51 2-5-2-7-2"></path>
+                        </svg> GitHub Repository
+                    </a>
+                    <a href="https://www.loom.com/share/90dbbba7c5de4599ba89bcff7c0d4a81" target="_blank" rel="noopener noreferrer">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-video" aria-hidden="true" style="vertical-align: middle;">
+                            <path d="M23 7a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V7z"></path>
+                            <path d="M14 9l-9-4v14l9-4V9z"></path>
+                        </svg> Walkthrough Video
+                    </a>
+                </div>
+            </div>
+
+            <a class="back-link" href="projects.html">&larr; Back to Projects</a>
+        </div>
+    </main>
+
+</body>
+
+</html>

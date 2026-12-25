@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>How to Install pairtools Properly in Python 3.12 | Shigraf Salik</title>
+    <meta name="description"
+        content="A step-by-step guide to installing pairtools in Python 3.12 without the libchtslib ImportError, by Shigraf Salik.">
+    <link rel="canonical" href="https://shigrafs.github.io/pairtools.html">
+
+    <!-- Open Graph / social preview -->
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Shigraf Salik">
+    <meta property="og:title" content="How to Install pairtools Properly in Python 3.12 | Shigraf Salik">
+    <meta property="og:description"
+        content="A step-by-step guide to installing pairtools in Python 3.12 without the libchtslib ImportError.">
+    <meta property="og:url" content="https://shigrafs.github.io/pairtools.html">
+    <meta property="og:image" content="https://shigrafs.github.io/og-image.jpg">
+    <meta property="article:published_time" content="2025-03-28T18:07:13+00:00">
+    <meta property="article:author" content="Shigraf Salik">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:creator" content="@ShigrafS">
+    <meta name="twitter:title" content="How to Install pairtools Properly in Python 3.12 | Shigraf Salik">
+    <meta name="twitter:description"
+        content="A step-by-step guide to installing pairtools in Python 3.12 without the libchtslib ImportError.">
+    <meta name="twitter:image" content="https://shigrafs.github.io/og-image.jpg">
+
+    <!-- Article structured data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      "headline": "How to Install pairtools Properly in Python 3.12",
+      "description": "A step-by-step guide to installing pairtools in Python 3.12 without the libchtslib ImportError.",
+      "image": "https://shigrafs.github.io/og-image.jpg",
+      "datePublished": "2025-03-28",
+      "dateModified": "2025-03-28",
+      "inLanguage": "en",
+      "author": {
+        "@type": "Person",
+        "name": "Shigraf Salik",
+        "url": "https://shigrafs.github.io/"
+      },
+      "publisher": {
+        "@type": "Person",
+        "name": "Shigraf Salik",
+        "url": "https://shigrafs.github.io/"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://shigrafs.github.io/pairtools.html"
+      },
+      "keywords": "pairtools, pysam, python, bioinformatics, Hi-C"
+    }
+    </script>
+    <!-- Security Headers via Meta Tags -->
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self';">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <a href="index.html">Home</a>
+        <a href="projects.html">Projects</a>
+        <a href="writings.html">Writings</a>
+    </nav>
+
+    <main class="container">
+        <h1>How to Install pairtools Properly in Python 3.12</h1>
+        <div class="meta">5 min read &middot; Mar 28, 2025</div>
+        <p class="subtitle" style="color: var(--muted-color); font-size: 1.15rem; margin-bottom: 2rem;">
+            A step-by-step install that avoids the broken library links behind the <code>libchtslib</code>
+            <code>ImportError</code>.
+        </p>
+
+        <div class="content">
+            <p>
+                <code>Pairtools</code> is a powerful Python package for processing paired-end sequencing data. It is
+                widely used in bioinformatics for tasks like Hi-C analysis. Installing it can be tricky though, because
+                of dependency linking issues, particularly with <code>pysam</code>. In this article I walk you through
+                the step-by-step process I used to install <code>pairtools</code> successfully. It avoids common
+                pitfalls, like the dreaded <code>ImportError</code> caused by broken library links. By the end you have
+                a working setup, verified by running <code>pairtools</code>' test suite.
+            </p>
+            <p>
+                This guide is based on real-world troubleshooting in a GitHub Codespace environment as of March 28,
+                2025, using <code>pairtools 1.1.3</code> and <code>pysam 0.23.0</code>.
+            </p>
+
+            <h2>Setup</h2>
+            <p>
+                Pairtools works best in Unix based systems, because it depends on pysam, which in turn uses htslib.
+                Therefore this installation is primarily meant for Linux, although the results could be replicated for
+                MacOS too. For a Windows machine, there is a workaround method that uses tools like gcc.
+            </p>
+
+            <h2>Why Installation Can Be Challenging</h2>
+            <p>
+                <code>Pairtools</code> relies on <code>pysam</code>, a Python wrapper for the <code>htslib</code> C
+                library. That wrapper involves compiling Cython extensions, for example
+                <code>parse_pysam.so</code>. During installation, these extensions must link to <code>pysam</code>'s
+                shared libraries, for example <code>libchtslib.so</code>. A common issue arises when <code>pip</code>'s
+                build isolation creates temporary environments. This causes <code>pairtools</code> to link against
+                paths like <code>/tmp/pip-build-env-…/pysam/libchtslib.so</code>. These paths vanish after
+                installation, so you get a runtime error:
+            </p>
+            <pre><code>ImportError: /tmp/pip-build-env-k1zoq23s/overlay/lib/python3.12/site-packages/pysam/libchtslib.cpython-312-x86_64-linux-gnu.so: cannot open shared object file: No such file or directory</code></pre>
+            <p>
+                Our goal is to make <code>pairtools</code> link to a persistent <code>pysam</code> installation, so
+                that no temporary paths are used. GitHub Codespaces, with its Ubuntu-based environment, gives a clean
+                start to achieve this, if it is set up correctly.
+            </p>
+
+            <h2>Prerequisites</h2>
+            <ul>
+                <li>
+                    <strong>GitHub Codespace</strong>: access to a Codespace for your <code>pairtools</code> repository,
+                    for example a fork of <a href="https://github.com/open2c/pairtools" target="_blank"
+                        rel="noopener noreferrer">open2c/pairtools</a>.
+                </li>
+                <li>
+                    <strong>Basic terminal skills</strong>: you can run commands in a Linux terminal.
+                </li>
+                <li>
+                    <strong>Repository cloned</strong>: your Codespace has the <code>pairtools</code> repo checked out,
+                    for example at <code>/workspaces/pairtools</code>.
+                </li>
+            </ul>
+
+            <h2>Step-by-Step Installation Guide</h2>
+
+            <h3>Step 1: Start with a Fresh Codespace</h3>
+            <p>
+                A clean environment is critical. Cached build artifacts can cause linking errors.
+            </p>
+            <ul>
+                <li>
+                    <strong>Action</strong>: delete your existing Codespace and create a new one. Go to the GitHub
+                    Codespaces dashboard at <code>https://github.com/codespaces</code>. Find your current Codespace for
+                    the <code>pairtools</code> repo, delete it, and click "New Codespace" to start fresh.
+                </li>
+                <li>
+                    <strong>Why</strong>: this ensures that no stale dependencies or mislinked libraries interfere.
+                </li>
+            </ul>
+
+            <h3>Step 2: Install System Dependencies</h3>
+            <p>
+                <code>Pysam</code> and <code>pairtools</code> require system libraries and development tools for
+                compilation.
+            </p>
+            <pre><code>sudo apt update &amp;&amp; sudo apt install -y build-essential libhts-dev python3-dev</code></pre>
+            <ul>
+                <li>
+                    <strong>Details</strong>:
+                    <code>build-essential</code> provides <code>gcc</code>, <code>make</code> and other compilation
+                    tools. <code>libhts-dev</code> provides the headers for <code>htslib</code>, which <code>pysam</code>
+                    uses. <code>python3-dev</code> provides the Python development headers for building extensions.
+                </li>
+                <li>
+                    <strong>Why</strong>: these ensure a successful compilation of <code>pysam</code> and
+                    <code>pairtools</code> from source.
+                </li>
+            </ul>
+
+            <h3>Step 3: Uninstall Existing Packages</h3>
+            <p>
+                Remove any prior installations to prevent conflicts.
+            </p>
+            <pre><code>pip uninstall pysam pairtools -y</code></pre>
+            <ul>
+                <li>
+                    <strong>Why</strong>: a clean state avoids version mismatches and leftover files.
+                </li>
+            </ul>
+
+            <h3>Step 4: Install <code>pysam</code> from Source</h3>
+            <p>
+                Build <code>pysam</code> explicitly so that its shared libraries land in a persistent location.
+            </p>
+            <pre><code>pip install "pysam==0.23.0" --no-binary pysam --no-cache-dir --verbose</code></pre>
+            <ul>
+                <li>
+                    <strong>Details</strong>: <code>--no-binary pysam</code> forces a source build and avoids
+                    precompiled wheels that might link badly. <code>--no-cache-dir</code> prevents the reuse of cached
+                    files that could cause issues. <code>--verbose</code> shows the build output, for debugging.
+                </li>
+                <li>
+                    <strong>Verification</strong>: check the installed <code>.so</code> files:
+                </li>
+            </ul>
+            <pre><code>ls /usr/local/python/3.12.1/lib/python3.12/site-packages/pysam/*.so</code></pre>
+            <p>
+                Expect files like <code>libchtslib.cpython-312-x86_64-linux-gnu.so</code>. Then verify the linking:
+            </p>
+            <pre><code>ldd /usr/local/python/3.12.1/lib/python3.12/site-packages/pysam/libchtslib.cpython-312-x86_64-linux-gnu.so</code></pre>
+            <p>
+                Ensure that no <code>/tmp/</code> paths appear. Expect system libraries like
+                <code>/lib/x86_64-linux-gnu/libc.so.6</code>.
+            </p>
+            <ul>
+                <li>
+                    <strong>Why</strong>: a source-built <code>pysam</code> ensures that its libraries are correctly
+                    placed and linked.
+                </li>
+            </ul>
+            <p>
+                <strong>Note</strong>: the exact path (<code>/usr/local/python/3.12.1/</code>) may vary slightly with
+                the Python setup of your Codespace. Replace it with <code>/home/codespace/.python/current/</code> if
+                that is your environment.
+            </p>
+
+            <h3>Step 5: Install <code>pairtools</code> Without Build Isolation</h3>
+            <p>
+                Install <code>pairtools</code> in editable mode, linking it to the installed <code>pysam</code>.
+            </p>
+            <pre><code>cd /workspaces/pairtools
+rm -rf build dist *.egg-info pairtools/lib/*.so   # clean old build artifacts
+pip install -e .[all] --no-build-isolation --no-cache-dir --verbose</code></pre>
+            <ul>
+                <li>
+                    <strong>Details</strong>: <code>-e</code> is editable mode, which is useful for development.
+                    <code>[all]</code> installs the optional dependencies, for example <code>bioframe</code>.
+                    <code>--no-build-isolation</code> uses the <code>pysam</code> in the current environment and avoids
+                    temporary build paths.
+                </li>
+                <li>
+                    <strong>Verification</strong>: check the linking:
+                </li>
+            </ul>
+            <pre><code>ldd /workspaces/pairtools/pairtools/lib/parse_pysam.cpython-312-x86_64-linux-gnu.so</code></pre>
+            <p>
+                Look for a line like this:
+            </p>
+            <pre><code>/usr/local/python/3.12.1/lib/python3.12/site-packages/pysam/libchtslib.cpython-312-x86_64-linux-gnu.so (0x…)</code></pre>
+            <p>
+                No <code>/tmp/</code> paths should appear.
+            </p>
+            <ul>
+                <li>
+                    <strong>Why</strong>: <code>--no-build-isolation</code> makes the extensions of
+                    <code>pairtools</code> link to the installed <code>pysam</code>.
+                </li>
+            </ul>
+
+            <h3>Step 6: Run Tests to Confirm</h3>
+            <p>
+                Test the installation to ensure that everything works.
+            </p>
+            <pre><code>/usr/local/python/3.12.1/bin/python -m pytest -v</code></pre>
+            <ul>
+                <li>
+                    <strong>Expected output</strong>: all 17 tests should collect and run, showing pass/fail results.
+                    There should be no <code>ImportError</code> for <code>libchtslib.so</code>.
+                </li>
+                <li>
+                    <strong>Why</strong>: this verifies that <code>pairtools</code> and its dependencies are fully
+                    functional.
+                </li>
+            </ul>
+
+            <h3>Step 7: Use <code>pairtools</code></h3>
+            <p>
+                Try it out:
+            </p>
+            <pre><code>/usr/local/python/3.12.1/bin/pairtools --help</code></pre>
+            <ul>
+                <li>
+                    <strong>Expected output</strong>: the command-line help is displayed, which confirms that the CLI
+                    works.
+                </li>
+            </ul>
+
+            <h2>Troubleshooting Common Issues</h2>
+
+            <h3>Linking Still Points to <code>/tmp/</code></h3>
+            <ul>
+                <li>
+                    <strong>Symptom</strong>: <code>ldd</code> shows
+                    <code>/tmp/pip-build-env-…/pysam/libchtslib.so =&gt; not found</code>.
+                </li>
+                <li>
+                    <strong>Fix</strong>: clean and rebuild manually:
+                </li>
+            </ul>
+            <pre><code>cd /workspaces/pairtools
+rm -rf build dist *.egg-info pairtools/lib/*.so
+python setup.py build_ext --inplace --verbose
+pip install -e .[all] --no-build-isolation --no-cache-dir --verbose</code></pre>
+            <p>
+                Then recheck with <code>ldd</code>.
+            </p>
+
+            <h3>NumPy Version Warnings</h3>
+            <ul>
+                <li>
+                    <strong>Symptom</strong>: warnings like
+                    <code>numpy 1.26.4 is incompatible with bioframe 0.7.2</code>.
+                </li>
+                <li>
+                    <strong>Fix</strong>: downgrade NumPy:
+                </li>
+            </ul>
+            <pre><code>pip install "numpy&lt;2"</code></pre>
+            <p>
+                Then rerun the tests.
+            </p>
+
+            <h3>Missing System Dependencies</h3>
+            <ul>
+                <li>
+                    <strong>Symptom</strong>: the build fails with errors about a missing <code>htslib</code> or
+                    <code>gcc</code>.
+                </li>
+                <li>
+                    <strong>Fix</strong>: reinstall the system dependencies (Step 2).
+                </li>
+            </ul>
+
+            <h2>Why This Works</h2>
+            <ul>
+                <li>
+                    <strong>Fresh Codespace</strong>: eliminates cached artifacts that cause linking errors.
+                </li>
+                <li>
+                    <strong>Source-built <code>pysam</code></strong>: ensures that the shared libraries are in a stable
+                    location.
+                </li>
+                <li>
+                    <strong>No build isolation</strong>: forces <code>pairtools</code> to use the installed
+                    <code>pysam</code> and avoids temporary paths.
+                </li>
+                <li>
+                    <strong>Ubuntu environment</strong>: native Linux in Codespaces gives reliable library linking,
+                    compared to the quirks of WSL.
+                </li>
+            </ul>
+
+            <h2>Conclusion</h2>
+            <p>
+                Installing <code>pairtools</code> in GitHub Codespaces does not have to be a headache. Start fresh,
+                build <code>pysam</code> from source, and install <code>pairtools</code> without build isolation. Then
+                you sidestep the linking issues and get to work on your paired-end sequencing projects. This method has
+                been battle-tested to resolve the <code>ImportError</code> for <code>libchtslib.so</code>, so the setup
+                is robust as of March 2025.
+            </p>
+            <p>
+                Now that your <code>pairtools</code> is installed, explore its capabilities: parse Hi-C data, run
+                stats, or dive into its test suite for inspiration. Happy coding!
+            </p>
+            <p style="color: var(--muted-color); font-size: 0.95rem;">
+                This article was first published on
+                <a href="https://dev.to/shigrafs/a-comprehensive-guide-to-installing-pairtools-2ka0" target="_blank"
+                    rel="noopener noreferrer">dev.to</a>.
+            </p>
+        </div>
+
+        <a href="writings.html" class="back-link">&larr; Back to Writings</a>
+    </main>
+
+</body>
+
+</html>

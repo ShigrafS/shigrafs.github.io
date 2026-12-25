@@ -26,6 +26,11 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://shigrafs.github.io/pairtools.html</loc>
+    <lastmod>2026-12-26</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://shigrafs.github.io/chain-lens.html</loc>
     <lastmod>2026-12-25</lastmod>
     <priority>0.6</priority>
